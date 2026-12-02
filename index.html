@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pipe3D AI — Автоматическое 3D по чертежу</title>
+  <script src="https://cloudflare.com"></script>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; height: 100vh; }
+    header { background: #1e293b; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; }
+    .main { display: flex; flex: 1; overflow: hidden; flex-wrap: wrap; }
+    .sidebar { width: 390px; max-width: 100%; background: #1e293b; padding: 12px; overflow-y: auto; border-right: 1px solid #334155; display: flex; flex-direction: column; gap: 10px; }
+    .viewer { flex: 1; min-width: 300px; position: relative; background: #090d16; }
+    button, select, input { background: #334155; color: #fff; border: 1px solid #475569; padding: 8px; border-radius: 6px; font-size: 13px; }
+    button { background: #2563eb; border: none; cursor: pointer; font-weight: 600; }
+    button:hover { background: #1d4ed8; }
+    button.green { background: #16a34a; }
+    .card { background: #0f172a; padding: 10px; border-radius: 8px; border: 1px solid #334155; }
+    .row { display: flex; gap: 6px; margin-top: 6px; }
+    .row input, .row select { flex: 1; width: 100%; }
+    textarea { width: 100%; height: 110px; background: #090d16; color: #38bdf8; border: 1px solid #334155; border-radius: 6px; font-family: monospace; font-size: 11px; padding: 6px; box-sizing: border-box; }
+    .seg-item { background: #1e293b; padding: 6px 8px; border-radius: 6px; margin-top: 5px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; border-left: 3px solid #38bdf8; }
+    #status { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div><strong>Pipe3D AI Vision</strong> <span style="font-size:12px;color:#94a3b8;">(18–10000 мм | 0–370° | Без ключей)</span></div>
+    <button class="green" onclick="copyScad()">Копировать код для OpenSCAD</button>
+  </header>
+  <div class="main">
+    <div class="sidebar">
+      <div class="card">
+        <strong>1. ИИ-распознавание чертежа / фото целиком</strong>
+        <div class="row">
+          <input type="file" id="photoInput" accept="image/*" />
+          <button onclick="processPhoto()">Построить 3D</button>
+        </div>
+        <div id="status">Загрузите фото чертежа — ИИ сам построит всю трубу целиком.</div>
+      </div>
+
+      <div class="card">
+        <strong>2. Ручной ввод / Корректировка (0–370°, 18–10000мм)</strong>
+        <div class="row">
+          <input type="number" id="inLen" value="800" placeholder="Длина мм" />
+          <input type="number" id="inDn" value="50" min="18" max="10000" placeholder="Ø (18..10000)" />
+          <input type="number" id="inNode" value="0" min="0" placeholder="От узла №" />
+        </div>
+        <div class="row">
+          <input type="number" id="inAz" value="0" min="0" max="370" placeholder="Угол XY (0-370°)" />
+          <input type="number" id="inPitch" value="0" min="-370" max="370" placeholder="Наклон Z (°)" />
+          <select id="inType">
+            <option value="pipe">Труба</option>
+            <option value="elbow">Отвод</option>
+            <option value="tee">Тройник</option>
+            <option value="valve">Арматура</option>
+          </select>
+        </div>
+        <div class="row">
+          <input type="text" id="inBranch" value="Основная" placeholder="Имя ветки" />
+          <button onclick="addManualSegment()">+ Добавить</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong>3. Фильтры и состав трассы</strong>
+        <div class="row">
+          <select id="filterBranch" onchange="renderAll()"><option value="ALL">Все ветки</option></select>
+          <input type="number" id="filterMinDn" value="18" onchange="renderAll()" placeholder="Ø от (мм)" />
+        </div>
+        <div id="segList"></div>
+      </div>
+
+      <div class="card">
+        <strong>4. Код для OpenSCAD Playground</strong>
+        <textarea id="scadOutput" readonly></textarea>
+      </div>
+    </div>
+    <div class="viewer" id="viewerContainer"></div>
+  </div>
+  <script src="viewer-3d.js"></script>
+  <script src="ai-vision.js"></script>
+</body>
+</html>
